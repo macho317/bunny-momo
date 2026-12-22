@@ -1,6 +1,6 @@
 // 오프라인 지원. 한 번 열어두면 인터넷 없이도 열립니다.
 // 저장된 화면을 먼저 보여주고 뒤에서 새 버전을 받아두므로, 수정한 내용은 다음에 열 때 보입니다.
-const CACHE = 'hk-trip-v4';
+const CACHE = 'hk-trip-v5';
 const SHELL = './';
 const FILES = [SHELL, './manifest.webmanifest'];
 

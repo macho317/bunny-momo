@@ -241,6 +241,17 @@ dialog .hotel{font-size:min(10.6vw,70px);line-height:1.2;font-weight:700;word-br
 dialog .ad{font-size:clamp(28px,8vw,48px);line-height:1.3;font-weight:700;word-break:normal}
 dialog .btn{margin-top:14px;min-height:56px}
 
+/* 이동편, 날짜별 지출 */
+.leg{display:flex;align-items:center;gap:8px;margin-top:14px;padding:10px 10px 10px 12px;background:var(--leg);border-radius:var(--r3);line-height:1.45}
+.leg>div{flex:1;min-width:0}.leg .small{display:block}
+.mode{display:inline-block;background:var(--ink);color:var(--bg);border-radius:var(--r3);padding:0 7px;font-size:14px;line-height:22px}
+:root{--leg:#EDF3F0}
+@media (prefers-color-scheme:dark){:root{--leg:#2A3438}}
+.mdays{display:grid;grid-template-columns:repeat(auto-fill,minmax(98px,1fr));gap:8px}
+.mday{min-height:62px;padding:6px 4px;border:2px solid var(--edge);border-radius:var(--r3);background:var(--plate);line-height:1.25;font-size:14px}
+.mday b{display:block;font:400 21px/1.2 var(--round)}
+.mday[aria-pressed=true]{background:var(--c);color:#0A0A0A;border-width:3px}
+
 /* 수정 화면 */
 dialog .own{justify-content:flex-start;max-width:600px}
 .sheet{display:grid;gap:16px}
@@ -388,6 +399,35 @@ const PLACES = {
   kuenkee:  {ko:'Kuen Kee Won Ton Noodle', en:'303 Queen\'s Road Central', q:'Kuen Kee Won Ton Noodle 303 Queen\'s Road Central Hong Kong', pay:['cash','oct'], pn:'현금 또는 옥토퍼스'},
   gifts:    {ko:'센트럴·셩완 선물 쇼핑', en:'Central / Sheung Wan', q:'Sheung Wan Hong Kong'},
   macau:    {ko:'하우스 오브 댄싱 워터', en:'House of Dancing Water, Macau', q:'House of Dancing Water Macau', pn:'공연과 페리 예약 먼저', skip:1},
+};
+
+// 추천 이동편: '출발>도착': [수단, 설명]. 장소를 바꿔 짝이 없으면 길찾기 버튼만 보인다
+const LEGS = {
+  'hkg>hotel':['버스','공항버스 A11 (완차이·코즈웨이베이 방면). 짐이 많으면 택시'],
+  'hotel>cup':['도보','퀸스로드 이스트를 따라 완차이역 쪽으로'],
+  'cup>disney':['MTR','완차이 → 센트럴, 홍콩역까지 걸어서 환승 → 써니베이 → 디즈니랜드 리조트'],
+  'disney>hotel':['MTR','디즈니랜드 리조트 → 써니베이 → 홍콩역, 센트럴까지 걸어서 환승 → 코즈웨이베이'],
+  'hotel>race':['도보','경마장이 호텔 근처예요'],
+  'race>cvs':['도보','호텔 쪽으로 돌아오는 길'],
+  'hotel>sangkee':['MTR','아일랜드선: 코즈웨이베이 → 셩완'],
+  'sangkee>jenny':['도보','같은 셩완 안'], 'jenny>cmarket':['도보','센트럴 방향'],
+  'taikwun>lanfong':['도보','내리막길'], 'lanfong>bake':['도보','에스컬레이터를 타고 소호로'], 'bake>tram':['도보','트램이 다니는 큰길까지 내리막'],
+  'tram>winstons':['트램','케네디타운행. 종점 근처에서 내리기'],
+  'winstons>wahkee':['트램','동쪽 방향 트램이나 도보'],
+  'wahkee>statue':['트램','동쪽 방향 트램으로 센트럴까지. 급하면 MTR 홍콩대학 → 센트럴'],
+  'statue>peel':['도보','미드레벨 에스컬레이터 이용'],
+  'hotel>adc':['MTR','코즈웨이베이 → 애드미럴티 환승(췬완선) → 조던'],
+  'adc>hakdei':['MTR','췬완선: 조던 → 몽콕'], 'hakdei>ladies':['도보','몽콕역 건너편'], 'ladies>onedim':['도보','퉁초이 스트리트를 따라 북쪽(프린스 에드워드역 방향)'],
+  'onedim>k11':['MTR','췬완선: 프린스 에드워드 → 침사추이'], 'k11>cheung':['도보','침사추이 안'], 'cheung>harbour':['도보','침사추이 안'],
+  'avenue>wingfat':['MTR','췬완선: 침사추이 → 조던. 템플 스트리트 쪽'],
+  'wingfat>hotel':['MTR','조던 → 애드미럴티 환승(아일랜드선) → 코즈웨이베이'],
+  'hotel>keewah':['도보','퀸스로드 이스트를 따라 완차이 쪽'], 'keewah>hopewell':['도보','퀸스로드 이스트 근처'],
+  'hopewell>goose':['MTR','아일랜드선: 완차이 → 코즈웨이베이. 트램도 가능'], 'goose>cwb':['도보','코즈웨이베이 안'],
+  'cwb>sister':['MTR','아일랜드선: 코즈웨이베이 → 틴하우'], 'sister>heart':['도보','바로 옆'], 'heart>lee':['MTR','아일랜드선: 틴하우 → 코즈웨이베이'],
+  'lee>lockhart':['MTR','아일랜드선: 코즈웨이베이 → 완차이. 트램도 가능'], 'lockhart>hotel':['택시','늦은 밤에는 택시. 도움 탭의 호텔 카드를 보여주세요'],
+  'hotel>bus15':['도보','퀸스로드 이스트 정류장. 피크 방향인지 확인'], 'bus15>lions':['버스','15번 버스로 종점 더 피크까지'], 'lions>tramview':['도보','피크트램역 쪽'],
+  'tramview>kuenkee':['버스','15번 버스로 센트럴, 이어서 MTR 센트럴 → 셩완'], 'kuenkee>gifts':['도보','셩완 안'], 'gifts>hotel':['MTR','아일랜드선: 셩완 → 코즈웨이베이'],
+  'hotel>hkg':['공항철도','택시로 홍콩역 → 공항철도(AEL)로 공항. 버스는 A11'],
 };
 
 const CATS = ['식당','카페·디저트','쇼핑','관광','술'];
@@ -572,7 +612,7 @@ function clean(o){
   if(isObj(o.shifts)) for(const i in o.shifts) if(okId(i)&&pos(o.shifts[i],1440)) s.shifts[i]=Number(o.shifts[i]);
   if(Array.isArray(o.log)) for(const l of o.log) if(isObj(l)&&DAYS.some(d=>d.date===l.date)&&pos(l.min,240)&&Array.isArray(l.ids)) s.log.push({date:l.date,min:Number(l.min),ids:l.ids.filter(okId)});
   if(Array.isArray(o.expenses)) for(const e of o.expenses) if(isObj(e)&&okId(e.id)&&Number.isInteger(e.cents)&&e.cents>0&&e.cents<=1e9)
-    s.expenses.push({id:e.id,cents:e.cents,cat:EXP_CATS.includes(e.cat)?e.cat:'기타',pay:EXP_PAYS.includes(e.pay)?e.pay:'cash',payer:e.payer==='mate'?'mate':'me',split:['me','mate'].includes(e.split)?e.split:'both',date:/^\d{4}-\d\d-\d\d$/.test(e.date)?e.date:'2026-12-23',memo:str(e.memo,60)});
+    s.expenses.push({id:e.id,cents:e.cents,cat:EXP_CATS.includes(e.cat)?e.cat:'기타',pay:EXP_PAYS.includes(e.pay)?e.pay:'cash',date:/^\d{4}-\d\d-\d\d$/.test(e.date)?e.date:'2026-12-23',memo:str(e.memo,60)});
   s.rate=pos(o.rate,100000); s.budget=pos(o.budget,1e7); s.memo=str(o.memo,20000);
   if(isObj(o.phones)) for(const [k] of PHONES) s.phones[k]=str(o.phones[k],30);
   // 직접 고친 내용. m은 고친 시각: 합칠 때 나중에 고친 쪽이 남는다
@@ -705,22 +745,31 @@ function lateBlock(day){
   return h;
 }
 
-/* 정산: 반 센트 단위 정수로 계산해 오차 없음 */
-function settle(list=S.expenses){
-  let total=0, me=0, mate=0, net=0; // net>0 이면 동행이 나에게 줄 돈(1/2센트)
-  for(const e of list){ total+=e.cents; if(e.payer==='me') me+=e.cents; else mate+=e.cents;
-    const owe = e.split==='both'?e.cents : e.split===e.payer?0 : e.cents*2; net += e.payer==='me'?owe:-owe; }
-  return {total,me,mate,net};
-}
-function settleHtml(){
-  const s=settle(), c=Math.round(Math.abs(s.net)/2), k=krw(c);
-  return `<div class="settle"><span>2인 정산</span><strong>${c? (s.net>0?'동행이 나에게 ':'내가 동행에게 ')+hkd(c) : '서로 줄 돈이 없어요'}</strong>${c&&k?`<span>${k}</span>`:''}<p class="small mute">나 ${hkd(s.me)} · 동행 ${hkd(s.mate)} 지불</p></div>`;
-}
+/* 지출 합계: 센트 단위 정수라 오차 없음 */
+const total = (L=S.expenses) => L.reduce((a,e)=>a+e.cents,0);
 function budgetHtml(){
   if(!S.budget) return '';
   const d=at(now()).date, spent=S.expenses.filter(e=>e.date===d).reduce((a,e)=>a+e.cents,0), left=Math.round(S.budget*100)-spent;
   return `<p style="margin-top:10px">오늘(${md(d)}) 예산 <strong>${left>=0?hkd(left)+' 남음':hkd(-left)+' 초과'}</strong> <span class="mute">/ ${hkd(Math.round(S.budget*100))}</span></p>`;
 }
+
+/* 이동: 앞 일정의 마지막 장소 → 다음 일정의 첫 장소. 하루의 시작과 끝은 호텔 */
+const spots = e => e.it.places.filter(k=>!PLACES[k].nomap);
+function legHtml(from,to,here){ // here: 출발지를 현재 위치로
+  if(!to||!from&&!here||from==='icn'||to==='icn'||from===to||from&&PLACES[from].ko===PLACES[to].ko) return '';
+  const g=LEGS[from+'>'+to], a=from&&PLACES[from], b=PLACES[to], q=p=>encodeURIComponent(p.q);
+  const u='https://www.google.com/maps/dir/?api=1'+(here?'':'&origin='+q(a))+'&destination='+q(b)+'&travelmode='+(g&&g[0]==='도보'?'walking':'transit');
+  return `<div class="leg"><div>${g?`<b class="mode">${g[0]}</b> ${esc(g[1])}`:`<b class="mode">이동</b> 추천 경로는 길찾기에서 확인하세요.`}<span class="mute small">${here?'':esc(a.ko)+' → '}${esc(b.ko)}</span></div><a class="map" href="${esc(u)}" target="_blank" rel="noopener noreferrer" aria-label="${esc(b.ko)}까지 길찾기">길찾기</a></div>`;
+}
+function dayLegs(day){ // {일정 id: 다음으로 가는 이동, start: 호텔에서 첫 일정}
+  const L=eff(day).filter(e=>spots(e).length), out={}, last=L[L.length-1];
+  if(!last) return out;
+  if(day.date!==DAYS[0].date) out.start=legHtml('hotel',spots(L[0])[0]);
+  L.forEach((e,i)=>{ if(L[i+1]) out[e.it.id]=legHtml(spots(e).at(-1),spots(L[i+1])[0]); });
+  if(day.date!==DAYS[DAYS.length-1].date&&spots(last).at(-1)!=='cvs') out[last.it.id]=legHtml(spots(last).at(-1),'hotel');
+  return out;
+}
+const prevSpot = e => { const L=eff(e.day).filter(x=>spots(x).length), i=L.findIndex(x=>x.it.id===e.it.id); return i>0?spots(L[i-1]).at(-1):e.day.date===DAYS[0].date?null:'hotel'; };
 
 /* ── 탭 1: 오늘 ── */
 
@@ -735,7 +784,7 @@ function plate(e, head, side){
 }
 function nextRow(e,n){
   const p=PLACES[e.it.places[0]], other=e.day.date!==at(n).date;
-  return `<div class="next"><span class="when num">${e.it.approx||at(e.start).hm}</span><div class="what"><strong>${esc(titleOf(e.it))}</strong><span class="mute">${other?md(e.day.date)+' · ':''}${e.it.approx?'시간 자유':span(e.start-n)+' 남음'}</span>${e.it.food?`<br><span>${esc(e.it.food)}</span>`:''}</div>${mapA(p)}</div>`;
+  return `<div class="next"><span class="when num">${e.it.approx||at(e.start).hm}</span><div class="what"><strong>${esc(titleOf(e.it))}</strong><span class="mute">${other?md(e.day.date)+' · ':''}${e.it.approx?'시간 자유':span(e.start-n)+' 남음'}</span>${e.it.food?`<br><span>${esc(e.it.food)}</span>`:''}</div>${mapA(p)}</div>${spots(e).length?legHtml(prevSpot(e),spots(e)[0],true):''}`;
 }
 function vToday(){
   const n=now(), ph=phase(n);
@@ -747,17 +796,17 @@ function vToday(){
       <section class="must" style="margin-top:24px">${left.length?`<h2>아직 안 한 필수 준비물 ${left.length}개</h2><ul class="pack">${left.map(packRow).join('')}</ul>`:empty('fm','필수 준비물을<br>모두 챙겼어요.')}</section>
       <p style="margin-top:12px"><button class="btn wide" data-act="tab" data-v="pack">준비물 전체 보기</button></p>`;
   } else if(ph==='after'){
-    const s=settle(), k=krw(s.total);
+    const sum=total(), k=krw(sum);
     const by=(key,names)=>Object.entries(S.expenses.reduce((a,e)=>(a[e[key]]=(a[e[key]]||0)+e.cents,a),{})).sort((a,b)=>key==='date'?a[0].localeCompare(b[0]):b[1]-a[1]).map(([x,c])=>`<li><span>${esc(names(x))}</span><b class="num">${hkd(c)}</b></li>`).join('');
     const ids=DAYS.flatMap(d=>d.items);
-    h=`<section><h2>여행이 끝났어요</h2><p>둘이 쓴 총지출</p><p class="sum num">${hkd(s.total)}</p>${k?`<p class="mute">${k}</p>`:''}${settleHtml()}<p style="margin-top:12px">완료한 일정 ${ids.filter(i=>S.done[i.id]).length} / ${ids.length}</p></section>
+    h=`<section><h2>여행이 끝났어요</h2><p>총지출</p><p class="sum num">${hkd(sum)}</p>${k?`<p class="mute">${k}</p>`:''}<p style="margin-top:12px">완료한 일정 ${ids.filter(i=>S.done[i.id]).length} / ${ids.length}</p></section>
       ${S.expenses.length?`<section><h2>분류별</h2><ul class="rows">${by('cat',x=>x)}</ul></section><section><h2>날짜별</h2><ul class="rows">${by('date',md)}</ul></section><section><h2>결제수단별</h2><ul class="rows">${by('pay',x=>PAYS[x])}</ul></section>`:empty('fb','기록한 지출이 없어요.<br>돈 탭에서 지금 적어도 돼요.')}`;
   } else {
     const date=at(n).date, day=dayOf(date)||DAYS[DAYS.length-1], {cur,last,next}=locate(n), early=+at(n).hm.slice(0,2)<5;
     if(cur) h+=plate(cur, cur.it.approx?`지금 · ${cur.it.approx}`:`지금 · ${at(cur.start).hm}부터`, cur.sh?`+${cur.sh}분`:'');
     else if(next){ const od=next.day.date!==date;
       h+=`<p style="margin-bottom:10px;font-weight:600">지금은 비는 시간이에요.${early&&last&&last.day.date!==date&&!S.done[last.it.id]?` <span class="mute">어젯밤 마지막 일정은 ${esc(titleOf(last.it))}.</span>`:''}</p>`
-        +plate(next,`다음 · ${od?md(next.day.date)+' ':''}${next.it.approx||at(next.start).hm}`, next.it.approx?'시간 자유':span(next.start-n)+' 남음'); }
+        +plate(next,`다음 · ${od?md(next.day.date)+' ':''}${next.it.approx||at(next.start).hm}`, next.it.approx?'시간 자유':span(next.start-n)+' 남음')+(spots(next).length?legHtml(prevSpot(next),spots(next)[0],true):''); }
     const after = cur ? next : next && allEff().find(e=>e.start>next.start&&!S.done[e.it.id]);
     if(after) h+=`<section style="margin-top:14px"><h2 class="vh">${cur?'다음 일정':'그다음 일정'}</h2>${nextRow(after,n)}</section>`;
     h+=`<div style="margin-top:14px">${lateBlock(day)}</div>
@@ -776,27 +825,27 @@ function pvHtml(){
 
 /* ── 탭 2: 일정 ── */
 function placeRow(p,named){ if(p.nomap&&!named) return ''; return `<div class="place"><div>${named?`<strong>${esc(p.ko)}</strong>`:''}${badges(p)}${payNote(p)?`<span class="mute small">${esc(payNote(p))}</span>`:''}${p.addr?`<span class="mute small" style="display:block">${esc(p.addr)}</span>`:''}</div>${mapA(p)}</div>`; }
-function stopHtml(e,cur){
+function stopHtml(e,cur,leg=''){
   const it=e.it, multi=it.places.length>1, p=PLACES[it.places[0]], done=!!S.done[it.id], sub=multi?'':[p.zh!==p.ko&&p.zh?`<span lang="zh-HK">${esc(p.zh)}</span>`:'',p.en?`<span>${esc(p.en)}</span>`:''].join('');
   return `<li class="stop ${done?'done':''} ${it.fixed?'fixed':''} ${cur?'now':''}" ${cur?'id="cur"':''}><div class="t num">${it.approx||(it.label?it.t:at(e.start).hm)}${it.label?`<small>${it.label}</small>`:''}${e.sh?`<small>+${e.sh}분</small>`:''}</div><div class="rail"></div><div>
     <div class="head"><h3>${esc(titleOf(it))}${sub}</h3>${ui.planEdit?`<button class="map" data-act="it-edit" data-id="${it.id}" aria-label="${esc(titleOf(it))} 수정">수정</button>`:`<button class="tick" role="checkbox" aria-checked="${done}" aria-label="${esc(titleOf(it))} 완료" data-act="done" data-id="${it.id}">${TICK}</button>`}</div>
     ${cur?'<span class="tag">지금 여기</span>':''}${it.fixed?'<span class="tag fix">고정</span>':''}${it.food?`<p>${esc(it.food)}</p>`:''}${it.note?`<p class="mute">${esc(it.note)}</p>`:''}${it.check?`<p><span class="hot">${esc(it.check)}</span></p>`:''}
-    ${it.places.map(k=>placeRow(PLACES[k],multi)).join('')}</div></li>`;
+    ${it.places.map(k=>placeRow(PLACES[k],multi)).join('')}${leg}</div></li>`;
 }
 const goneItems = date => BASE_ITEMS.filter(b=>b.date===date&&S.items[b.it.id]&&S.items[b.it.id].del);
 function vPlan(){
   const n=now(), today=at(n).date;
   if(!ui.day) ui.day=phase(n)==='trip'&&dayOf(today)?today:DAYS[0].date;
   const day=dayOf(ui.day), cur=phase(n)==='trip'?locate(n).cur:null, L=eff(day).filter(e=>!ui.filter||e.it.cats.includes(ui.filter));
-  const pb=[...day.planB,RAIN];
+  const pb=[...day.planB,RAIN], legs=ui.filter||ui.planEdit?{}:dayLegs(day);
   return `<div class="days" role="group" aria-label="날짜">${DAYS.map(d=>`<button class="day ${d.date===today?'today':''}" data-act="day" data-v="${d.date}" aria-pressed="${d.date===ui.day}" aria-label="12월 ${+d.date.slice(8)}일 ${d.dow}요일"><b class="num">${d.date.slice(8)}</b>${d.date===today?'오늘':d.dow}</button>`).join('')}</div>
     <div class="dayhead"><h2>${esc(day.title)}</h2><p class="mute">${day.temp}${day.sky?', '+day.sky:''}</p></div>
     <div class="chips" role="group" aria-label="분류">${['',...CATS].map(c=>`<button class="chip" data-act="filter" data-v="${c}" aria-pressed="${ui.filter===c}">${c||'전체'}</button>`).join('')}</div>
     <div class="late" style="margin-top:14px"><button class="btn ${ui.planEdit?'fill':''}" data-act="plan-edit" aria-pressed="${!!ui.planEdit}">${ui.planEdit?'수정 끝':'일정 수정'}</button><button class="btn" data-act="it-add">일정 추가</button>${ui.planEdit?`<button class="btn all" data-act="day-edit">날짜 제목·주의할 점 수정</button>${goneItems(day.date).length?`<button class="btn all" data-act="it-restore">지운 기본 일정 ${goneItems(day.date).length}개 되살리기</button>`:''}`:''}</div>
     ${ui.planEdit?'':`<div style="margin-top:14px">${lateBlock(day)}</div>`}
-    ${L.length?`<ol class="route">${L.map(e=>stopHtml(e,cur&&cur.it.id===e.it.id)).join('')}</ol>`:empty('fb',`이날은 ${ui.filter} 일정이 없어요.<br>${ui.filter?'다른 날짜를 눌러보세요.':'일정 추가를 눌러보세요.'}`)}
+    ${L.length?`${legs.start||''}<ol class="route">${L.map(e=>stopHtml(e,cur&&cur.it.id===e.it.id,legs[e.it.id])).join('')}</ol>`:empty('fb',`이날은 ${ui.filter} 일정이 없어요.<br>${ui.filter?'다른 날짜를 눌러보세요.':'일정 추가를 눌러보세요.'}`)}
     <details data-open="pb" ${ui.open.pb?'open':''}><summary>플랜 B</summary><div class="in">${pb.map(b=>`<p style="margin-top:6px">${esc(b.t)}</p>${b.p.map(k=>placeRow(PLACES[k],true)).join('')}`).join('<div style="height:14px"></div>')}</div></details>
-    <p class="mute small" style="margin-top:14px">결제 정보는 방문자 후기 기준이라 달라질 수 있어요. 적혀 있지 않은 영업시간은 지도에서 확인하세요.</p>`;
+    <p class="mute small" style="margin-top:14px">결제 정보는 방문자 후기 기준이라 달라질 수 있어요. 적혀 있지 않은 영업시간은 지도에서 확인하세요. 첫차·막차, 요금, 걸리는 시간은 길찾기에서 확인하세요.</p>`;
 }
 
 /* ── 수정 화면 ── */
@@ -891,17 +940,28 @@ function vPack(){
 }
 
 /* ── 탭 4: 돈 ── */
-function moneySum(){ const s=settle(), k=krw(s.total);
-  return `<p>지금까지 둘이 쓴 돈</p><p class="sum num">${hkd(s.total)}</p>${k?`<p class="mute">${k}</p>`:''}${budgetHtml()}${settleHtml()}`; }
+function moneySum(){ const s=total(), k=krw(s);
+  return `<p>지금까지 쓴 돈</p><p class="sum num">${hkd(s)}</p>${k?`<p class="mute">${k}</p>`:''}${budgetHtml()}<button class="btn wide" style="margin-top:14px" data-act="money" data-v="day">날짜별로 모아보기</button>`; }
+const expRow = e => `<li><div class="x">${esc(e.memo||e.cat)}<br><span class="mute small">${e.memo?e.cat+' · ':''}${PAYS[e.pay]}</span></div><div class="a-r num">${hkd(e.cents)}${S.rate?`<br><span class="mute small" style="font-weight:400">${krw(e.cents)}</span>`:''}</div><button class="del" data-act="exp-del" data-id="${e.id}" aria-label="지출 삭제">×</button></li>`;
+function dayMoney(){ // 날짜 버튼을 누르면 그날 쓴 돈만
+  const dates=[...new Set([...DAYS.map(d=>d.date),...S.expenses.map(e=>e.date)])].sort(), today=at(now()).date, of=d=>S.expenses.filter(e=>e.date===d);
+  if(!dates.includes(ui.mday)) ui.mday=dates.includes(today)?today:dates.filter(d=>of(d).length).at(-1)||dates[0];
+  const L=of(ui.mday).reverse(), s=total(L), k=krw(s), left=Math.round(S.budget*100)-s, dow='일월화수목금토'[new Date(ui.mday+'T00:00:00Z').getUTCDay()];
+  const by=(key,nm)=>Object.entries(L.reduce((a,e)=>(a[e[key]]=(a[e[key]]||0)+e.cents,a),{})).sort((a,b)=>b[1]-a[1]).map(([x,c])=>`<li><span>${esc(nm(x))}</span><b class="num">${hkd(c)}</b></li>`).join('');
+  return `<div class="mdays" role="group" aria-label="날짜별 지출">${dates.map(d=>`<button class="mday" data-act="mday" data-v="${d}" aria-pressed="${d===ui.mday}"><b class="num">${md(d)}</b><span class="num">${of(d).length?hkd(total(of(d))):'없음'}</span></button>`).join('')}</div>
+    <section style="margin-top:24px"><p>${md(ui.mday)} (${dow})에 쓴 돈</p><p class="sum num">${hkd(s)}</p>${k?`<p class="mute">${k}</p>`:''}${S.budget?`<p>하루 예산 <strong>${left>=0?hkd(left)+' 남음':hkd(-left)+' 초과'}</strong></p>`:''}</section>
+    ${L.length?`<section><h2>분류별</h2><ul class="rows">${by('cat',x=>x)}</ul></section><section><h2>결제수단별</h2><ul class="rows">${by('pay',x=>PAYS[x])}</ul></section><section><h2>내역 ${L.length}건</h2><ul class="exp">${L.map(expRow).join('')}</ul></section>`:empty('fm','이날은 기록한 지출이 없어요.')}`;
+}
 function expList(){
   if(!S.expenses.length) return empty('fm','아직 기록이 없어요.<br>위에서 첫 지출을 적어보세요.');
   const L=S.expenses.map((e,i)=>[e,i]).sort((a,b)=>b[0].date.localeCompare(a[0].date)||b[1]-a[1]).map(x=>x[0]); let d='', h='';
   for(const e of L){ if(e.date!==d){ if(d) h+='</ul>'; d=e.date; const t=L.filter(x=>x.date===d).reduce((a,x)=>a+x.cents,0); h+=`<h3 style="margin-top:16px;display:flex;justify-content:space-between"><span>${md(d)}</span><span class="num">${hkd(t)}</span></h3><ul class="exp">`; }
-    h+=`<li><div class="x">${esc(e.memo||e.cat)}<br><span class="mute small">${e.memo?e.cat+' · ':''}${PAYS[e.pay]} · ${WHO[e.payer]} 결제${e.split!=='both'?` · ${e.split==='me'?'내':'동행'} 몫`:''}</span></div><div class="a-r num">${hkd(e.cents)}${S.rate?`<br><span class="mute small" style="font-weight:400">${krw(e.cents)}</span>`:''}</div><button class="del" data-act="exp-del" data-id="${e.id}" aria-label="지출 삭제">×</button></li>`; }
+    h+=expRow(e); }
   return h+'</ul>';
 }
 function vMoney(){
-  const seg=`<div class="seg" role="group" aria-label="돈 화면"><button data-act="money" data-v="log" aria-pressed="${ui.money==='log'}">지출 기록</button><button data-act="money" data-v="guide" aria-pressed="${ui.money==='guide'}">결제 가이드</button></div>`;
+  const seg=`<div class="seg" role="group" aria-label="돈 화면"><button data-act="money" data-v="log" aria-pressed="${ui.money==='log'}">지출 기록</button><button data-act="money" data-v="day" aria-pressed="${ui.money==='day'}">날짜별</button><button data-act="money" data-v="guide" aria-pressed="${ui.money==='guide'}">결제 가이드</button></div>`;
+  if(ui.money==='day') return seg+dayMoney();
   if(ui.money==='guide'){
     const seen=new Set();
     return seg+`<section><h2>결제수단 준비</h2><ul class="ptable">${PAY_GUIDE.map(g=>`<li><span class="badge b-${g.b}">${PAYS[g.b]}</span><strong>${g.name}</strong><p>${g.use}</p><p class="mute">${g.prep}</p></li>`).join('')}</ul></section>
@@ -910,13 +970,12 @@ function vMoney(){
   const opt=(o,s)=>o.map(([v,t])=>`<option value="${v}" ${v===s?'selected':''}>${t}</option>`).join(''), l=S.expenses[S.expenses.length-1]||{};
   return seg+`<form class="f" data-form="exp"><label class="l all">금액 (HKD)<input class="big-in num" name="amt" id="ex-a" inputmode="decimal" autocomplete="off" placeholder="0" required></label>
     <label class="l">분류<select name="cat">${opt(EXP_CATS.map(c=>[c,c]),'식당')}</select></label><label class="l">결제수단<select name="pay">${opt(EXP_PAYS.map(p=>[p,PAYS[p]]),l.pay||'cash')}</select></label>
-    <label class="l">낸 사람<select name="payer">${opt([['me','나'],['mate','동행']],l.payer||'me')}</select></label><label class="l">누구 몫<select name="split">${opt([['both','둘이 반반'],['me','나만'],['mate','동행만']],'both')}</select></label>
     <label class="l">날짜<input type="date" name="date" value="${at(Date.now()).date}" required></label><label class="l">메모<input name="memo" maxlength="60" autocomplete="off" placeholder="안 써도 돼요"></label><button class="btn fill all">지출 추가</button></form>
     <section id="m-sum">${moneySum()}</section>
-    <section><h2>환율과 예산</h2><div class="f"><label class="l">HK$1은 몇 원?<input id="rate" data-in="rate" inputmode="decimal" autocomplete="off" value="${S.rate||''}" placeholder="직접 입력"></label><label class="l">둘이 하루 예산 (HKD)<input id="budget" data-in="budget" inputmode="decimal" autocomplete="off" value="${S.budget||''}" placeholder="직접 입력"></label></div><p class="mute small" style="margin-top:8px">환율을 넣으면 원화가 함께 보여요.</p></section>
+    <section><h2>환율과 예산</h2><div class="f"><label class="l">HK$1은 몇 원?<input id="rate" data-in="rate" inputmode="decimal" autocomplete="off" value="${S.rate||''}" placeholder="직접 입력"></label><label class="l">하루 예산 (HKD)<input id="budget" data-in="budget" inputmode="decimal" autocomplete="off" value="${S.budget||''}" placeholder="직접 입력"></label></div><p class="mute small" style="margin-top:8px">환율을 넣으면 원화가 함께 보여요.</p></section>
     <section><h2>지출 내역</h2><div id="m-list">${expList()}</div></section>`;
 }
-function moneyLive(){ const a=$('#m-sum'), b=$('#m-list'); if(a) a.innerHTML=moneySum(); if(b) b.innerHTML=expList(); }
+function moneyLive(){ if(ui.money==='day') return render(); const a=$('#m-sum'), b=$('#m-list'); if(a) a.innerHTML=moneySum(); if(b) b.innerHTML=expList(); }
 
 /* ── 탭 5: 도움 ── */
 const telHref = t => 'tel:'+t.replace(/[^\d+]/g,'');
@@ -934,11 +993,11 @@ function vHelp(){
     <section id="backup"><h2>백업과 옮기기</h2><p>고친 일정과 준비물, 체크, 지출, 메모를 다른 휴대폰으로 옮길 때 써요. 합치면 같은 일정은 나중에 고친 쪽이 남아요.</p><div class="late" style="margin-top:12px"><button class="btn" data-act="export">파일로 내보내기</button><button class="btn" data-act="copy">글자로 복사</button></div>
       <label class="l" style="margin-top:18px">파일에서 가져오기<input type="file" data-ch="file" accept=".json,application/json,text/plain"></label>
       <label class="l" style="margin-top:12px">또는 복사한 글자 붙여넣기<textarea id="imp-t" style="min-height:76px" autocomplete="off"></textarea></label><button class="btn wide" style="margin-top:8px" data-act="imp-text">붙여넣은 내용 확인</button>
-      <div id="imp" aria-live="polite">${ui.impErr?`<p class="warn">${esc(ui.impErr)}</p>`:''}${I?`<div class="settle"><strong>가져올 내용</strong><p>지출 ${I.expenses.length}건 (${hkd(settle(I.expenses).total)}), 준비물 체크 ${Object.keys(I.checks).length}개, 완료 일정 ${Object.keys(I.done).length}개, 고친 일정 ${Object.keys(I.items).length}개, 고친 준비물 ${Object.keys(I.packs).length}개, 메모 ${I.memo.length}자</p>
-        <label class="check" style="margin:8px 0"><input type="checkbox" id="imp-swap"><span>동행이 보낸 파일이에요 (나와 동행을 서로 바꿔서 가져오기)</span></label>
+      <div id="imp" aria-live="polite">${ui.impErr?`<p class="warn">${esc(ui.impErr)}</p>`:''}${I?`<div class="settle"><strong>가져올 내용</strong><p>지출 ${I.expenses.length}건 (${hkd(total(I.expenses))}), 준비물 체크 ${Object.keys(I.checks).length}개, 완료 일정 ${Object.keys(I.done).length}개, 고친 일정 ${Object.keys(I.items).length}개, 고친 준비물 ${Object.keys(I.packs).length}개, 메모 ${I.memo.length}자</p>
+        <label class="check" style="margin:8px 0"><input type="checkbox" id="imp-swap"><span>동행이 보낸 파일이에요 (준비물 담당자의 나와 동행을 바꿔서 가져오기)</span></label>
         <div class="late"><button class="btn fill all" data-act="imp-merge">내 기록에 합치기</button><button class="btn red all" data-act="imp-replace">내 기록을 지우고 바꾸기</button><button class="btn all" data-act="imp-cancel">취소</button></div></div>`:''}</div></section>`;
 }
-function swapWho(s){ const f=x=>x==='me'?'mate':x==='mate'?'me':x; for(const k in s.who) s.who[k]=f(s.who[k]); s.expenses.forEach(e=>{e.payer=f(e.payer);e.split=f(e.split);}); return s; }
+function swapWho(s){ const f=x=>x==='me'?'mate':x==='mate'?'me':x; for(const k in s.who) s.who[k]=f(s.who[k]); return s; }
 function merge(a,b){
   const s=clean(a), add=(x,y)=>{ const h=new Set(x.map(i=>i.id)); return [...x,...y.filter(i=>!h.has(i.id))]; };
   for(const k of ['checks','done']) Object.assign(s[k],b[k]);
@@ -1046,7 +1105,7 @@ const ACT = {
   who:(v,id)=>{ S.who[id]={both:'me',me:'mate',mate:'both'}[S.who[id]||'both']; save(); render(); },
   edit:()=>{ ui.edit=!ui.edit; render(); },
   'pack-del':(v,id)=>{ S.gone[id]=true; save(); render(); toast('삭제했어요','되돌리기',()=>{ delete S.gone[id]; save(); render(); }); },
-  money:(v)=>{ ui.money=v; render(true); },
+  money:(v)=>{ ui.money=v; render(true); }, mday:(v)=>{ ui.mday=v; render(); },
   'exp-del':(v,id)=>{ const i=S.expenses.findIndex(e=>e.id===id); if(i<0) return; const [e]=S.expenses.splice(i,1); save(); moneyLive(); toast('지출을 삭제했어요','되돌리기',()=>{ S.expenses.splice(i,0,e); save(); moneyLive(); }); },
   taxi:()=>showBig(`<p lang="zh-HK" class="ad">唔該，請去</p><p lang="zh-HK" class="hotel">${HOTEL.zh}</p><p lang="zh-HK" class="ad">${HOTEL.addr.replace(/(\d.*)$/,'<br>$1')}</p><p style="font-size:20px">${HOTEL.en}<br>${HOTEL.tel}</p>`),
   phrase:(v)=>{ const p=PHRASES[v]; showBig(`<p lang="zh-HK" class="huge">${p[0]}</p><p style="font-size:26px;">${p[1]}</p><p style="font-size:22px">${p[2]}</p>`); },
@@ -1086,8 +1145,8 @@ document.addEventListener('submit',ev=>{ ev.preventDefault(); const f=ev.target,
   if(f.dataset.form==='pack'){ if(!v('text')) return; const id=uid(); S.custom.push({id,cat:v('cat'),text:v('text')}); if(v('who')!=='both') S.who[id]=v('who'); save(); render(); toast(`${v('cat')}에 추가했어요`); }
   if(f.dataset.form==='exp'){ const raw=v('amt').replace(/,/g,''), cents=/^\d+(\.\d{1,2})?$/.test(raw)?Math.round(raw*100):0;
     if(!cents||cents>1e9){ toast('금액을 숫자로 적어주세요. 예: 58.5'); f.elements.amt.focus(); return; }
-    S.expenses.push({id:uid(),cents,cat:v('cat'),pay:v('pay'),payer:v('payer'),split:v('split'),date:v('date'),memo:v('memo')}); save();
-    f.elements.amt.value=''; f.elements.memo.value=''; f.elements.split.value='both'; f.elements.amt.blur(); moneyLive(); toast(`${hkd(cents)} 추가했어요`); } });
+    S.expenses.push({id:uid(),cents,cat:v('cat'),pay:v('pay'),date:v('date'),memo:v('memo')}); save();
+    f.elements.amt.value=''; f.elements.memo.value=''; f.elements.amt.blur(); moneyLive(); toast(`${hkd(cents)} 추가했어요`); } });
 window.addEventListener('storage',e=>{ if(e.key===KEY){ S=load(); render(); } });
 function tick(){ const n=now(), hm=at(n).hm, c=$('#cd'); if(ui.preview!=null) return;
   if(hm!==lastMin||(ui.tab==='today'&&!!c!==(phase(n)==='before'))){ if(ui.tab==='today'||ui.tab==='plan'){ if(document.activeElement&&document.activeElement.tagName==='SELECT') clocks(); else render(); } else { clocks(); lastMin=hm; } }
